@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>IoT WiFi Setup</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #14141c;
+    --surface2: #1e1e2a;
+    --border: #2a2a3a;
+    --accent: #4f9eff;
+    --accent2: #7c5cfc;
+    --success: #34d399;
+    --danger: #f87171;
+    --warning: #fbbf24;
+    --text: #f0f0f8;
+    --text2: #8888aa;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(79,158,255,0.07) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .container {
+    position: relative; z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 16px 60px;
+  }
+
+  /* Header */
+  .header {
+    padding: 44px 0 20px;
+    text-align: center;
+  }
+  .header-icon {
+    width: 54px; height: 54px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+    font-size: 24px;
+    box-shadow: 0 8px 28px rgba(79,158,255,0.2);
+  }
+  .header h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .header p  { font-size: 13px; color: var(--text2); }
+
+  /* Section */
+  .section-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 8px;
+  }
+  .section-label {
+    font-size: 11px; font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .band-badge {
+    font-size: 10px; font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+  }
+  .band-5 { background: rgba(124,92,252,0.15); color: #a78bfa; }
+  .band-24 { background: rgba(79,158,255,0.12); color: var(--accent); }
+
+  /* WiFi list */
+  .wifi-list { display: flex; flex-direction: column; gap: 7px; }
+
+  .wifi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative; overflow: hidden;
+  }
+  .wifi-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(79,158,255,0.04), transparent);
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .wifi-card:hover { border-color: rgba(79,158,255,0.28); transform: translateY(-1px); }
+  .wifi-card:hover::before { opacity: 1; }
+  .wifi-card:active { transform: scale(0.98); }
+
+  /* Signal icon */
+  .signal-icon {
+    width: 40px; height: 40px;
+    background: var(--surface2);
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .signal-bars { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+  .bar { width: 4px; border-radius: 2px; background: var(--border); }
+  .bar:nth-child(1) { height: 4px; }
+  .bar:nth-child(2) { height: 8px; }
+  .bar:nth-child(3) { height: 12px; }
+  .bar:nth-child(4) { height: 16px; }
+  .bar.s4 { background: var(--success); }
+  .bar.s3 { background: var(--accent); }
+  .bar.s2 { background: var(--warning); }
+  .bar.s1 { background: var(--danger); }
+
+  /* WiFi info */
+  .wifi-info { flex: 1; min-width: 0; }
+  .wifi-ssid {
+    font-size: 14px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .wifi-meta { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .tag {
+    font-size: 10px; font-weight: 500;
+    padding: 2px 6px; border-radius: 99px;
+  }
+  .tag-ch  { background: rgba(79,158,255,0.1); color: var(--accent); font-family: 'DM Mono', monospace; }
+  .tag-ent { background: rgba(251,191,36,0.1); color: var(--warning); }
+  .tag-psk { background: rgba(52,211,153,0.1); color: var(--success); }
+  .tag-open{ background: rgba(248,113,113,0.08); color: var(--danger); }
+  .dbm { font-size: 10px; color: var(--text2); font-family: 'DM Mono', monospace; }
+  .wifi-arrow { color: var(--border); font-size: 18px; flex-shrink: 0; }
+
+  /* Loading */
+  .loading-wrap { text-align: center; padding: 36px 0; }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: var(--text2); }
+
+  /* Buttons */
+  .btn {
+    width: 100%; padding: 14px;
+    border-radius: var(--radius);
+    border: none; font-size: 15px; font-weight: 600;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(79,158,255,0.22);
+  }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost {
+    background: var(--surface); color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn-danger {
+    background: rgba(248,113,113,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(248,113,113,0.2);
+  }
+
+  /* Refresh bar */
+  .scan-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .scan-btn {
+    background: none; border: none;
+    color: var(--accent); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+    padding: 4px 8px; border-radius: 6px;
+    transition: background 0.2s;
+  }
+  .scan-btn:hover { background: rgba(79,158,255,0.1); }
+  .scan-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px 22px 0 0;
+    padding: 20px 20px 40px;
+    width: 100%; max-width: 480px;
+    transform: translateY(100%);
+    transition: transform 0.32s cubic-bezier(0.32,0.72,0,1);
+  }
+  .modal-overlay.active .modal { transform: translateY(0); }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 18px;
+  }
+  .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 3px; }
+  .modal-sub { font-size: 12px; color: var(--text2); margin-bottom: 18px; }
+
+  /* Input */
+  .input-group { margin-bottom: 12px; }
+  .input-label {
+    font-size: 11px; color: var(--text2);
+    font-weight: 600; margin-bottom: 5px;
+    display: block; letter-spacing: 0.4px; text-transform: uppercase;
+  }
+  .input-field {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 13px;
+    color: var(--text); font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    outline: none; transition: border-color 0.18s;
+  }
+  .input-field:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,158,255,0.1);
+  }
+  .input-field::placeholder { color: var(--text2); opacity: 0.5; }
+  .modal-btns { display: flex; gap: 8px; margin-top: 18px; }
+  .modal-btns .btn { flex: 1; }
+
+  /* Warning banner */
+  .warn-banner {
+    background: rgba(251,191,36,0.08);
+    border: 1px solid rgba(251,191,36,0.2);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--warning);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  /* Connecting screen */
+  #connecting-screen { display: none; text-align: center; padding: 40px 16px; }
+  .connect-anim {
+    width: 76px; height: 76px;
+    margin: 0 auto 18px; position: relative;
+  }
+  .connect-ring {
+    position: absolute; inset: 0;
+    border-radius: 50%; border: 3px solid transparent;
+    border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+  }
+  .connect-ring:nth-child(2) {
+    inset: 10px; border-top-color: var(--accent2);
+    animation-duration: 1.5s; animation-direction: reverse;
+  }
+  .connect-ring:nth-child(3) {
+    inset: 20px; border-top-color: #a78bfa;
+    animation-duration: 2s;
+  }
+  .connect-ssid { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .connect-msg  { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .connect-note {
+    margin-top: 20px;
+    background: rgba(79,158,255,0.07);
+    border: 1px solid rgba(79,158,255,0.15);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 12px; color: var(--text2); line-height: 1.6;
+  }
+
+  /* Result screen */
+  #result-screen { display: none; text-align: center; padding: 36px 16px; }
+  .result-icon {
+    width: 68px; height: 68px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; margin: 0 auto 16px;
+  }
+  .result-icon.success {
+    background: rgba(52,211,153,0.12);
+    border: 2px solid rgba(52,211,153,0.25);
+    animation: pop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .result-icon.fail {
+    background: rgba(248,113,113,0.12);
+    border: 2px solid rgba(248,113,113,0.25);
+  }
+  @keyframes pop {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .result-title { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  .result-desc  { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+  .info-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 15px; margin-bottom: 18px; text-align: left;
+  }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0;
+  }
+  .info-row + .info-row { border-top: 1px solid var(--border); margin-top: 4px; }
+  .info-key { font-size: 12px; color: var(--text2); }
+  .info-val { font-size: 13px; font-weight: 500; font-family: 'DM Mono', monospace; color: var(--accent); }
+  .result-btns { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Animations */
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .stagger > * { animation: fadeIn 0.3s ease forwards; opacity: 0; }
+  .stagger > *:nth-child(1) { animation-delay: 0.04s; }
+  .stagger > *:nth-child(2) { animation-delay: 0.08s; }
+  .stagger > *:nth-child(3) { animation-delay: 0.12s; }
+  .stagger > *:nth-child(4) { animation-delay: 0.16s; }
+  .stagger > *:nth-child(5) { animation-delay: 0.20s; }
+  .stagger > *:nth-child(6) { animation-delay: 0.24s; }
+  .stagger > *:nth-child(n+7) { animation-delay: 0.28s; }
+
+  .empty-state { text-align: center; padding: 36px 0; color: var(--text2); }
+  .empty-state .emoji { font-size: 36px; margin-bottom: 10px; }
+  .empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header fade-in">
+    <div class="header-icon">📡</div>
+    <h1>IoT WiFi 설정</h1>
+    <p>연결할 네트워크를 선택하세요</p>
+  </div>
+
+  <!-- Main screen -->
+  <div id="main-screen">
+    <div class="scan-bar">
+      <span class="section-label">주변 네트워크</span>
+      <button class="scan-btn" id="refresh-btn" onclick="loadNetworks()">↻ 새로고침</button>
+    </div>
+    <div id="wifi-list" class="wifi-list">
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <p class="loading-text">WiFi 스캔 중...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connecting screen -->
+  <div id="connecting-screen">
+    <div class="connect-anim">
+      <div class="connect-ring"></div>
+      <div class="connect-ring"></div>
+      <div class="connect-ring"></div>
+    </div>
+    <div class="connect-ssid" id="connecting-ssid"></div>
+    <div class="connect-msg">연결 중입니다. 잠시만 기다려주세요...</div>
+    <div class="connect-note">
+      ⚠️ AP 모드가 종료되어 이 페이지 연결이 끊길 수 있습니다.<br>
+      연결 성공 시 IoT 기기의 새 IP로 인터넷을 사용하세요.<br>
+      연결 실패 시 <b>SeongyoKim</b> AP가 자동 복귀됩니다.
+    </div>
+  </div>
+
+  <!-- Result screen -->
+  <div id="result-screen">
+    <div class="result-icon" id="result-icon"></div>
+    <div class="result-title" id="result-title"></div>
+    <div class="result-desc"  id="result-desc"></div>
+    <div class="info-card" id="result-info" style="display:none"></div>
+    <div class="result-btns">
+      <button class="btn btn-danger" id="reset-btn" onclick="resetToAP()" style="display:none">
+        🔄 WiFi 재설정
+      </button>
+      <button class="btn btn-ghost" onclick="backToMain()">← 목록으로</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Connect modal -->
+<div class="modal-overlay" id="connect-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-ssid"></div>
+    <div class="modal-sub"   id="modal-meta"></div>
+
+    <div class="warn-banner">
+      ⚠️ 연결 시도 중 AP 모드가 종료되어 이 페이지가 끊길 수 있습니다.
+      연결 실패 시 <b>SeongyoKim</b> AP로 자동 복귀됩니다.
+    </div>
+
+    <!-- PSK -->
+    <div id="psk-form">
+      <div class="input-group">
+        <label class="input-label">비밀번호</label>
+        <input type="password" class="input-field" id="psk-password"
+               placeholder="WiFi 비밀번호 입력"
+               onkeydown="if(event.key==='Enter') doConnect()">
+      </div>
+    </div>
+
+    <!-- Enterprise -->
+    <div id="ent-form" style="display:none">
+      <div class="input-group">
+        <label class="input-label">아이디 (학번/사번)</label>
+        <input type="text" class="input-field" id="ent-identity" placeholder="아이디 입력">
+      </div>
+      <div class="input-group">
+        <label class="input-label">비밀번호</label>
+        <input type="password" class="input-field" id="ent-password"
+               placeholder="비밀번호 입력"
+               onkeydown="if(event.key==='Enter') doConnect()">
+      </div>
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn btn-ghost"   onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="doConnect()">연결</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedNetwork = null;
+let pollInterval    = null;
+let pollFails       = 0;
+
+// ── Load networks ──
+async function loadNetworks() {
+  const list = document.getElementById('wifi-list');
+  const btn  = document.getElementById('refresh-btn');
+  btn.disabled = true;
+  btn.textContent = '스캔 중...';
+
+  list.innerHTML = `<div class="loading-wrap"><div class="spinner"></div><p class="loading-text">WiFi 스캔 중...</p></div>`;
+
+  try {
+    const res      = await fetch('/scan');
+    const networks = await res.json();
+    renderNetworks(networks);
+  } catch(e) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><p>스캔 실패. 다시 시도해주세요.</p></div>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '↻ 새로고침';
+}
+
+// ── Render ──
+function renderNetworks(networks) {
+  const list = document.getElementById('wifi-list');
+  if (!networks.length) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>주변 WiFi를 찾을 수 없습니다.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  list.classList.add('stagger');
+
+  // 5GHz / 2.4GHz 그룹 분리
+  const g5  = networks.filter(n => n.freq_band === '5GHz');
+  const g24 = networks.filter(n => n.freq_band === '2.4GHz');
+
+  if (g5.length) {
+    appendGroupLabel(list, '5GHz', 'band-5');
+    g5.forEach(n => list.appendChild(makeCard(n)));
+  }
+  if (g24.length) {
+    appendGroupLabel(list, '2.4GHz', 'band-24');
+    g24.forEach(n => list.appendChild(makeCard(n)));
+  }
+}
+
+function appendGroupLabel(list, text, cls) {
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;align-items:center;gap:8px;margin:14px 2px 6px';
+  div.innerHTML = `
+    <span class="band-badge ${cls}">${text}</span>
+    <div style="flex:1;height:1px;background:var(--border)"></div>`;
+  list.appendChild(div);
+}
+
+function makeCard(n) {
+  const bars    = n.bars || 0;
+  const cls     = bars >= 3 ? 's' + bars : bars >= 2 ? 's2' : 's1';
+  const barsHTML = [1,2,3,4].map(i =>
+    `<div class="bar ${i <= bars ? cls : ''}"></div>`
+  ).join('');
+
+  const authTag = n.auth === 'enterprise'
+    ? `<span class="tag tag-ent">🏢 Enterprise</span>`
+    : n.auth === 'wpa2'
+    ? `<span class="tag tag-psk">🔒 WPA2</span>`
+    : `<span class="tag tag-open">🔓 개방</span>`;
+
+  const card = document.createElement('div');
+  card.className = 'wifi-card';
+  card.innerHTML = `
+    <div class="signal-icon"><div class="signal-bars">${barsHTML}</div></div>
+    <div class="wifi-info">
+      <div class="wifi-ssid">${esc(n.ssid)}</div>
+      <div class="wifi-meta">
+        <span class="tag tag-ch">CH ${n.channel}</span>
+        ${authTag}
+        <span class="dbm">${n.signal} dBm</span>
+      </div>
+    </div>
+    <div class="wifi-arrow">›</div>`;
+  card.onclick = () => openModal(n);
+  return card;
+}
+
+// ── Modal ──
+function openModal(n) {
+  selectedNetwork = n;
+  document.getElementById('modal-ssid').textContent = n.ssid;
+  document.getElementById('modal-meta').textContent =
+    (n.auth === 'enterprise' ? 'WPA2-Enterprise' : n.auth === 'wpa2' ? 'WPA2-PSK' : '개방형') +
+    ' · CH ' + n.channel + ' · ' + n.freq_band;
+
+  document.getElementById('psk-form').style.display = n.auth === 'enterprise' ? 'none' : (n.auth === 'open' ? 'none' : 'block');
+  document.getElementById('ent-form').style.display = n.auth === 'enterprise' ? 'block' : 'none';
+
+  document.getElementById('connect-modal').classList.add('active');
+  setTimeout(() => {
+    if (n.auth === 'enterprise') document.getElementById('ent-identity').focus();
+    else if (n.auth === 'wpa2')  document.getElementById('psk-password').focus();
+  }, 380);
+}
+
+function closeModal() {
+  document.getElementById('connect-modal').classList.remove('active');
+  document.getElementById('psk-password').value = '';
+  document.getElementById('ent-identity').value = '';
+  document.getElementById('ent-password').value  = '';
+}
+
+// ── Connect ──
+async function doConnect() {
+  if (!selectedNetwork) return;
+  const n = selectedNetwork;
+
+  // closeModal() 호출 전에 먼저 값을 읽기
+  let body = { ssid: n.ssid, auth: n.auth };
+  if (n.auth === 'enterprise') {
+    body.identity = document.getElementById('ent-identity').value;
+    body.password = document.getElementById('ent-password').value;
+    if (!body.identity || !body.password) {
+      alert('아이디와 비밀번호를 모두 입력하세요.');
+      return;
+    }
+  } else if (n.auth === 'wpa2') {
+    body.password = document.getElementById('psk-password').value;
+    if (body.password.length < 8) {
+      alert('비밀번호는 8자 이상 입력하세요.');
+      return;
+    }
+  }
+
+  closeModal();  // 값 읽은 후에 닫기
+
+  document.getElementById('main-screen').style.display      = 'none';
+  document.getElementById('connecting-screen').style.display = 'block';
+  document.getElementById('connecting-ssid').textContent    = n.ssid;
+
+  try {
+    await fetch('/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch(e) {}
+
+  pollFails    = 0;
+  pollInterval = setInterval(pollStatus, 2000);
+}
+
+// ── Poll ──
+async function pollStatus() {
+  try {
+    const res  = await fetch('/connect/status', { signal: AbortSignal.timeout(3000) });
+    const data = await res.json();
+    pollFails  = 0;
+
+    if (data.state === 'done') {
+      clearInterval(pollInterval);
+      showResult(data.result);
+    }
+  } catch(e) {
+    pollFails++;
+    // AP 종료로 연결 끊긴 경우 (3회 실패)
+    if (pollFails >= 3) {
+      clearInterval(pollInterval);
+      showDisconnected();
+    }
+  }
+}
+
+// ── AP 종료로 연결 끊김 ──
+function showDisconnected() {
+  document.getElementById('connecting-screen').style.display = 'none';
+  const screen = document.getElementById('result-screen');
+  screen.style.display = 'block';
+
+  document.getElementById('result-icon').className = 'result-icon success';
+  document.getElementById('result-icon').textContent = '📶';
+  document.getElementById('result-title').textContent = '연결 진행 중';
+  document.getElementById('result-desc').textContent =
+    'AP 모드가 종료되어 페이지 연결이 끊겼습니다.\n' +
+    '연결 성공 시 IoT 기기가 새 WiFi로 인터넷에 접속됩니다.\n' +
+    '연결 실패 시 SeongyoKim AP로 자동 복귀됩니다.';
+
+  document.getElementById('reset-btn').style.display = 'none';
+  document.getElementById('result-info').style.display = 'none';
+}
+
+// ── Show result ──
+function showResult(result) {
+  document.getElementById('connecting-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display     = 'block';
+
+  const icon  = document.getElementById('result-icon');
+  const title = document.getElementById('result-title');
+  const desc  = document.getElementById('result-desc');
+  const info  = document.getElementById('result-info');
+  const resetBtn = document.getElementById('reset-btn');
+
+  if (result.success) {
+    icon.className   = 'result-icon success';
+    icon.textContent = '✓';
+    title.textContent = '연결 성공!';
+    desc.textContent  = result.ssid + '에 연결되었습니다.';
+    info.style.display = 'block';
+    info.innerHTML = `
+      <div class="info-row"><span class="info-key">SSID</span><span class="info-val">${esc(result.ssid)}</span></div>
+      <div class="info-row"><span class="info-key">IP 주소</span><span class="info-val">${result.ip || '할당 중...'}</span></div>`;
+    resetBtn.style.display = 'block';
+  } else {
+    icon.className   = 'result-icon fail';
+    icon.textContent = '✕';
+    title.textContent = '연결 실패';
+    desc.textContent  = '비밀번호가 틀리거나 연결할 수 없습니다.\nSeongyoKim AP로 자동 복귀됩니다.';
+    resetBtn.style.display = 'none';
+    info.style.display = 'none';
+  }
+}
+
+// ── Reset to AP ──
+async function resetToAP() {
+  try { await fetch('/reset', { method: 'POST' }); } catch(e) {}
+  backToMain();
+}
+
+function backToMain() {
+  document.getElementById('result-screen').style.display      = 'none';
+  document.getElementById('connecting-screen').style.display  = 'none';
+  document.getElementById('main-screen').style.display        = 'block';
+  loadNetworks();
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('connect-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+loadNetworks();
+</script>
+</body>
+</html>
