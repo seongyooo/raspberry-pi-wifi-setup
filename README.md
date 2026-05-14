@@ -10,13 +10,13 @@
 
 | 2.4GHz 목록 | 5GHz 목록 |
 |:---:|:---:|
-| ![2.4GHz 스캔](assets/images/scan_2.png) | ![5GHz 스캔](assets/images/scan_5ghz.png) |
+| ![2.4GHz 스캔](wifi_setup/assets/images/scan_2.png) | ![5GHz 스캔](wifi_setup/assets/images/scan_5ghz.png) |
 
 ### 연결 과정
 
 | 비밀번호 입력 | 연결 중 | 연결 완료 |
 |:---:|:---:|:---:|
-| ![비밀번호 입력](assets/images/input.png) | ![연결 중](assets/images/connect.png) | ![연결 완료](assets/images/connected.png) |
+| ![비밀번호 입력](wifi_setup/assets/images/input.png) | ![연결 중](wifi_setup/assets/images/connect.png) | ![연결 완료](wifi_setup/assets/images/connected.png) |
 
 ---
 
